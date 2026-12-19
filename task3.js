@@ -1,3 +1,545 @@
+const inquirer = require('inquirer');
+const fs = require('fs');
+
+async function main() {
+
+    const args = process.argv.slice(2);
+
+    const noInteractive =
+        args.includes('--no-interactive');
+
+    const nameIndex =
+        args.indexOf('--name');
+
+    const typeIndex =
+        args.indexOf('--type');
+
+    const name =
+        nameIndex !== -1
+            ? args[nameIndex + 1]
+            : null;
+
+    const type =
+        typeIndex !== -1
+            ? args[typeIndex + 1]
+            : null;
+
+
+    // ========================================
+    // НЕИНТЕРАКТИВНЫЙ РЕЖИМ
+    // ========================================
+
+    if (noInteractive) {
+
+        if (!name || !type) {
+
+            console.error(
+                'Ошибка: в неинтерактивном режиме необходимо указать --name и --type'
+            );
+
+            process.exitCode = 1;
+            return;
+        }
+
+        createProject({
+            name,
+            type,
+            options: {
+                typescript:
+                    args.includes('--typescript'),
+
+                eslint:
+                    args.includes('--eslint'),
+
+                prettier:
+                    args.includes('--prettier'),
+
+                jest:
+                    args.includes('--jest'),
+
+                git:
+                    args.includes('--git')
+            }
+        });
+
+        return;
+    }
+
+
+    // ========================================
+    // ИНТЕРАКТИВНЫЙ РЕЖИМ
+    // ========================================
+
+    const answers =
+        await inquirer.prompt([
+
+            {
+                type: 'input',
+
+                name: 'name',
+
+                message:
+                    'Введите название проекта:'
+            },
+
+            {
+                type: 'list',
+
+                name: 'type',
+
+                message:
+                    'Выберите тип проекта:',
+
+                choices: [
+
+                    {
+                        name: 'Web-приложение',
+
+                        value: 'web'
+                    },
+
+                    {
+                        name: 'CLI-утилита',
+
+                        value: 'cli'
+                    },
+
+                    {
+                        name: 'Библиотека',
+
+                        value: 'library'
+                    },
+
+                    {
+                        name: 'Микросервис',
+
+                        value: 'microservice'
+                    }
+
+                ]
+
+            },
+
+            {
+                type: 'checkbox',
+
+                name: 'options',
+
+                message:
+                    'Выберите дополнительные опции:',
+
+                choices: [
+
+                    {
+                        name: 'TypeScript',
+
+                        value: 'TypeScript'
+                    },
+
+                    {
+                        name: 'ESLint',
+
+                        value: 'ESLint'
+                    },
+
+                    {
+                        name: 'Prettier',
+
+                        value: 'Prettier'
+                    },
+
+                    {
+                        name: 'Jest',
+
+                        value: 'Jest'
+                    }
+
+                ]
+
+            },
+
+            {
+                type: 'confirm',
+
+                name: 'git',
+
+                message:
+                    'Использовать Git?',
+
+                default: true
+
+            },
+
+            {
+                type: 'password',
+
+                name: 'token',
+
+                message:
+                    'Введите токен доступа:',
+
+                mask: '*'
+            }
+
+        ]);
+
+
+    createProject({
+
+        name:
+            answers.name,
+
+        type:
+            answers.type,
+
+        options:
+            answers.options,
+
+        git:
+            answers.git
+
+    });
+
+}
+
+
+// ========================================
+// СОЗДАНИЕ ПРОЕКТА
+// ========================================
+
+function createProject(data) {
+
+    const directory =
+        data.name;
+
+
+    if (!fs.existsSync(directory)) {
+
+        fs.mkdirSync(
+            directory,
+            {
+                recursive: true
+            }
+        );
+
+    }
+
+
+    console.log(
+        `✓ Проект "${data.name}" успешно инициализирован!`
+    );
+
+
+    console.log(
+        `Тип: ${getTypeName(data.type)}`
+    );
+
+
+    if (Array.isArray(data.options)) {
+
+        console.log(
+            `Опции: ${data.options.join(', ') || 'нет'}`
+        );
+
+    } else {
+
+        const selected = [];
+
+        if (data.options?.typescript) {
+            selected.push('TypeScript');
+        }
+
+        if (data.options?.eslint) {
+            selected.push('ESLint');
+        }
+
+        if (data.options?.prettier) {
+            selected.push('Prettier');
+        }
+
+        if (data.options?.jest) {
+            selected.push('Jest');
+        }
+
+        console.log(
+            `Опции: ${selected.join(', ') || 'нет'}`
+        );
+
+    }
+
+
+    console.log(
+        `Git: ${data.git === false ? 'нет' : 'да'}`
+    );
+
+}
+
+
+function getTypeName(type) {
+
+    const types = {
+
+        web:
+            'Web-приложение',
+
+        cli:
+            'CLI-утилита',
+
+        library:
+            'Библиотека',
+
+        microservice:
+            'Микросервис'
+
+    };
+
+    return types[type] || type;
+}
+
+
+main().catch(error => {
+const express = require('express');
+const compression = require('compression');
+
+const app = express();
+
+const PORT = 3000;
+
+app.use(express.json());
+
+
+// ========================================
+// ОБРАБОТКА ОШИБОК
+// ========================================
+
+app.use((req, res, next) => {
+
+    next();
+
+});
+
+
+// ========================================
+// LOGGER
+// ========================================
+
+app.use((req, res, next) => {
+
+    const start =
+        Date.now();
+
+    const startTime =
+        new Date().toLocaleString('ru-RU');
+
+
+    res.on('finish', () => {
+
+        const duration =
+            Date.now() - start;
+
+        const endTime =
+            new Date().toLocaleString('ru-RU');
+
+
+        console.log(
+
+            `[${startTime}] ` +
+            `${req.method} ` +
+            `${req.path} ` +
+            `${res.statusCode} ` +
+            `- ${duration}ms ` +
+            `(окончание: ${endTime})`
+
+        );
+
+    });
+
+
+    next();
+
+});
+
+
+// ========================================
+// COMPRESSION
+// ========================================
+
+app.use(compression());
+
+
+// ========================================
+// RATE LIMITER
+// 100 запросов в минуту
+// ========================================
+
+const requests = new Map();
+
+app.use((req, res, next) => {
+
+    const ip =
+        req.ip ||
+        req.socket.remoteAddress ||
+        'unknown';
+
+
+    const now =
+        Date.now();
+
+
+    const minute =
+        60 * 1000;
+
+
+    if (!requests.has(ip)) {
+
+        requests.set(ip, []);
+
+    }
+
+
+    let userRequests =
+        requests.get(ip);
+
+
+    userRequests =
+        userRequests.filter(
+            time =>
+                now - time < minute
+        );
+
+
+    if (userRequests.length >= 100) {
+
+        res.setHeader(
+            'X-RateLimit-Limit',
+            '100'
+        );
+
+        res.setHeader(
+            'X-RateLimit-Remaining',
+            '0'
+        );
+
+        return res.status(429).json({
+
+            error:
+                'Слишком много запросов',
+
+            status: 429
+
+        });
+
+    }
+
+
+    userRequests.push(now);
+
+    requests.set(
+        ip,
+        userRequests
+    );
+
+
+    res.setHeader(
+        'X-RateLimit-Limit',
+        '100'
+    );
+
+    res.setHeader(
+        'X-RateLimit-Remaining',
+        100 - userRequests.length
+    );
+
+
+    next();
+
+});
+
+
+// ========================================
+// ТЕСТОВЫЕ МАРШРУТЫ
+// ========================================
+
+app.get('/', (req, res) => {
+
+    res.json({
+
+        message:
+            'Middleware Express работает',
+
+        compression:
+            true,
+
+        rateLimit:
+            '100 запросов в минуту'
+
+    });
+
+});
+
+
+// Обычная ошибка
+app.get('/error', (req, res) => {
+
+    throw new Error(
+        'Тестовая ошибка'
+    );
+
+});
+
+
+// Асинхронная ошибка
+app.get('/async-error', async (req, res, next) => {
+
+    try {
+
+        await new Promise(
+            resolve =>
+                setTimeout(resolve, 100)
+        );
+
+
+        throw new Error(
+            'Тестовая асинхронная ошибка'
+        );
+
+    } catch (error) {
+
+        next(error);
+
+    }
+
+});
+
+
+// ========================================
+// ERROR HANDLER
+// ========================================
+
+app.use((error, req, res, next) => {
+
+    console.error(
+        'Ошибка:',
+        error.message
+    );
+
+    process.exitCode = 1;
+
+
+    res.status(
+        error.status || 500
+    ).json({
+
+        error:
+            error.message ||
+            'Внутренняя ошибка сервера',
+
+        status:
+            error.status || 500
+
+    });
+
+});
 const Koa = require('koa');
 const Router = require('@koa/router');
 const bodyParser = require('koa-bodyparser');
@@ -153,6 +695,11 @@ app.use(router.allowedMethods());
 app.listen(PORT, () => {
 
     console.log(
+        'Задание 3 запущено'
+    );
+
+    console.log(
+        `http://localhost:${PORT}`
         'Лабораторная работа №15 — Задание 3'
     );
 
